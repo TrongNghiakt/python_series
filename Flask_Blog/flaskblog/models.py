@@ -1,5 +1,6 @@
-from flaskblog import db, login_manager, app
+from flaskblog import db, login_manager
 from itsdangerous import URLSafeTimedSerializer
+from flask import current_app as app
 from datetime import datetime
 from flask_login import UserMixin
 
