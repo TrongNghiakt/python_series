@@ -1,99 +1,274 @@
-# Hướng dẫn merge `develop` vào `main` -- Flask Blog
+# GIT WORKFLOW – FLASK BLOG
 
-Tài liệu này tổng hợp cách xử lý tình trạng Git hiện tại của project
-`Flask_Blog`, đồng thời giữ database SQLite trên máy và ngừng theo dõi
-các file không nên đưa lên GitHub.
+## Hướng dẫn quản lý nhánh `main` và `develop`
 
-## 1. Tình trạng hiện tại
+Tài liệu hướng dẫn cách đồng bộ code giữa hai nhánh `main` và `develop`, xử lý conflict, bảo vệ database SQLite và duy trì repository sạch trên GitHub.
 
-Theo kết quả terminal đã cung cấp:
+---
 
--   Đang ở nhánh `main`.
--   `main` đã có 5 commit chưa push lên `origin/main`.
--   Database `instance/site.db` có 2 bảng: `user`, `post`.
--   Database có 2 Users và 7 Posts.
--   `.gitignore` đã có các quy tắc bỏ qua `instance/`, `*.db`,
-    `__pycache__/`, `*.py[cod]`, `.venv/`.
--   Lệnh `git stash pop` gây conflict `modify/delete` với
-    `instance/site.db`.
--   Git báo phiên bản database từ stash vẫn còn trong working tree và
-    stash entry được giữ lại.
+# 1. Tổng quan Git Workflow
 
-**Không chạy `git stash pop` lần nữa và không xóa các stash lúc này.**
+Trong project Flask Blog, sử dụng hai nhánh chính:
 
-## 2. Sao lưu database
+| Nhánh     | Mục đích                                            |
+| --------- | --------------------------------------------------- |
+| `main`    | Chứa phiên bản chính thức, ổn định                  |
+| `develop` | Chứa code đang phát triển, thử nghiệm tính năng mới |
 
-Mở CMD tại thư mục repository:
+### Hai thao tác merge quan trọng
 
-``` cmd
+**Trường hợp 1: Merge `develop` vào `main`**
+
+Đưa các tính năng đã hoàn thiện từ `develop` lên `main`.
+
+```bash
+git switch main
+git merge develop
+```
+
+**Trường hợp 2: Merge `main` vào `develop`**
+
+Đồng bộ những thay đổi mới nhất từ `main` trở lại `develop`.
+
+```bash
+git switch develop
+git merge origin/main
+```
+
+### Sơ đồ tổng quan
+
+```text
+                 DEVELOP
+                    |
+          Phát triển tính năng
+                    |
+              Test & Fix Bug
+                    |
+                    v
+                  MAIN
+                    |
+           Phiên bản ổn định
+                    |
+                    v
+          Đồng bộ ngược về develop
+```
+
+---
+
+# 2. Kiểm tra trạng thái Repository
+
+Trước khi thực hiện bất kỳ thao tác merge nào, mở terminal tại thư mục project:
+
+```cmd
 cd /d D:\python_learning\Flask_Blog
 ```
 
-Nếu chưa tạo bản sao lưu, chạy:
+Kiểm tra thông tin:
 
-``` cmd
+```bash
+git rev-parse --show-toplevel
+git branch -vv
+git status
+git stash list
+```
+
+Các thông tin cần xác nhận:
+
+- Đang đứng trên nhánh nào.
+- Nhánh local có commit chưa push hay không.
+- Có file đang thay đổi chưa commit hay không.
+- Có conflict chưa giải quyết hay không.
+- Có stash cũ cần giữ lại hay không.
+
+**Lưu ý:** Không merge khi repository đang có conflict chưa được giải quyết.
+
+---
+
+# 3. Merge `develop` vào `main`
+
+Đây là quy trình đưa code đã hoàn thiện từ nhánh phát triển lên nhánh chính thức.
+
+### Bước 1: Chuyển sang main
+
+```bash
+git switch main
+```
+
+### Bước 2: Cập nhật main từ GitHub
+
+```bash
+git fetch origin
+git pull origin main
+```
+
+### Bước 3: Merge develop vào main
+
+```bash
+git merge develop
+```
+
+Nếu không có conflict, Git sẽ hoàn thành quá trình merge.
+
+### Bước 4: Push main lên GitHub
+
+```bash
+git push origin main
+```
+
+### Quy trình đầy đủ
+
+```bash
+git switch main
+git fetch origin
+git pull origin main
+git merge develop
+git push origin main
+```
+
+---
+
+# 4. Merge `main` vào `develop`
+
+Thực hiện khi `main` có những thay đổi mới mà `develop` chưa được cập nhật.
+
+Ví dụ:
+
+- Sửa lỗi trực tiếp trên `main`.
+- Cập nhật cấu hình project.
+- Thêm tính năng hoặc thay đổi đã được kiểm thử.
+- Đồng bộ các commit mới từ thành viên khác.
+
+### Bước 1: Chuyển sang develop
+
+```bash
+git switch develop
+```
+
+### Bước 2: Lấy thông tin mới nhất từ remote
+
+```bash
+git fetch origin
+```
+
+### Bước 3: Merge main vào develop
+
+```bash
+git merge origin/main
+```
+
+### Bước 4: Push develop lên GitHub
+
+```bash
+git push origin develop
+```
+
+### Quy trình đầy đủ
+
+```bash
+git switch develop
+git fetch origin
+git merge origin/main
+git push origin develop
+```
+
+**Giải thích:**
+
+- `git fetch origin`: Lấy thông tin commit mới từ remote.
+- `git merge origin/main`: Tích hợp thay đổi từ main vào develop.
+- `git push origin develop`: Đẩy develop đã cập nhật lên GitHub.
+
+---
+
+# 5. Xử lý Conflict khi Merge
+
+Conflict xảy ra khi Git không thể tự động kết hợp những thay đổi trên cùng một phần nội dung của file.
+
+### Bước 1: Kiểm tra file bị conflict
+
+```bash
+git status
+```
+
+### Bước 2: Mở file và xử lý conflict
+
+Ví dụ:
+
+```python
+<<<<<<< HEAD
+SECRET_KEY = 'old_value'
+=======
+SECRET_KEY = os.environ.get('SECRET_KEY')
+>>>>>>> origin/main
+```
+
+Ý nghĩa:
+
+- `HEAD`: Nội dung từ nhánh hiện tại.
+- `=======`: Phân cách hai phiên bản.
+- `origin/main`: Nội dung từ nhánh được merge vào.
+
+Chọn nội dung phù hợp, xóa các dấu đánh dấu conflict và lưu file.
+
+### Bước 3: Đánh dấu đã xử lý
+
+```bash
+git add .
+```
+
+### Bước 4: Hoàn tất merge
+
+Nếu Git đang chờ merge commit:
+
+```bash
+git commit
+```
+
+### Bước 5: Push lên GitHub
+
+```bash
+git push origin develop
+```
+
+Thay `develop` bằng `main` nếu bạn đang merge vào main.
+
+**Lưu ý:** Không sử dụng `git reset --hard` hoặc force push khi chưa hiểu rõ hậu quả.
+
+---
+
+# 6. Quản lý Database SQLite và Python Cache
+
+Project Flask Blog sử dụng SQLite:
+
+```text
+Flask_Blog/
+│
+├── instance/
+│   └── site.db
+│
+└── flaskblog/
+    └── __pycache__/
+```
+
+Các file này không nên được đưa lên GitHub.
+
+### Bước 1: Sao lưu database
+
+```cmd
 copy instance\site.db instance\site_backup.db
 ```
 
-Kiểm tra cả hai file:
+Kiểm tra:
 
-``` cmd
+```cmd
 dir instance\site.db
 dir instance\site_backup.db
 ```
 
-Không xóa hoặc ghi đè `site.db` nếu chưa xác nhận bản sao lưu tồn tại.
+Chỉ tiếp tục khi đã xác nhận bản sao lưu tồn tại.
 
-## 3. Xác nhận repository và trạng thái
+### Bước 2: Cấu hình `.gitignore`
 
-``` bash
-git rev-parse --show-toplevel
-git branch --show-current
-git status
-```
-
-Kết quả mong đợi của nhánh hiện tại là `main`. Nếu Git vẫn báo
-`Unmerged paths` với `instance/site.db`, tiếp tục bước 4.
-
-## 4. Giải quyết conflict bằng cách giữ database trên máy
-
-Chạy:
-
-``` bash
-git rm --cached -f instance/site.db
-```
-
-`--cached` yêu cầu Git bỏ file khỏi index nhưng giữ file trong working
-directory. Không dùng `git rm instance/site.db` vì lệnh đó có thể xóa
-file khỏi working directory.
-
-Kiểm tra file vẫn tồn tại:
-
-``` cmd
-dir instance\site.db
-```
-
-Sau đó:
-
-``` bash
-git status
-```
-
-Nếu vẫn còn `Unmerged paths`, **dừng lại** và xem lại trạng thái trước
-khi commit. Không tự ý dùng `git checkout --theirs`,
-`git checkout --ours`, `git reset --hard` hoặc xóa database.
-
-## 5. Ngừng theo dõi database và Python cache
-
-Sau khi conflict đã được giải quyết, kiểm tra nội dung `.gitignore`:
-
-``` cmd
-type .gitignore
-```
-
-Nội dung đề xuất ở thư mục gốc repository:
-
-``` gitignore
+```gitignore
 # Python cache
 __pycache__/
 *.py[cod]
@@ -104,87 +279,53 @@ instance/
 
 # Virtual environment
 .venv/
+
+# Environment variables
+.env
+.env.*
 ```
 
-Sau đó bỏ các file đã từng được Git theo dõi khỏi index:
+Nếu sử dụng file `cmd_profile.bat` chứa thông tin bí mật, hãy thêm:
 
-``` bash
+```gitignore
+cmd_profile.bat
+```
+
+### Bước 3: Ngừng theo dõi file đã được Git quản lý
+
+```bash
 git rm -r --cached --ignore-unmatch instance/
 git rm -r --cached --ignore-unmatch flaskblog/__pycache__/
+```
+
+Thêm `.gitignore`:
+
+```bash
 git add .gitignore
 ```
 
-Các lệnh có `--cached` chỉ thay đổi việc theo dõi của Git; chúng không
-chủ đích xóa các file khỏi máy.
+### Bước 4: Kiểm tra và commit
 
-Kiểm tra:
-
-``` bash
+```bash
 git status
-```
-
-Các file trong `instance/` và `__pycache__/` có thể xuất hiện dưới dạng
-`deleted` trong phần thay đổi được staged. Đây là cách Git ngừng quản lý
-chúng; bản database trong working directory vẫn cần được kiểm tra bằng
-`dir instance\site.db`.
-
-## 6. Commit thay đổi `.gitignore` và ngừng theo dõi file sinh ra
-
-Chỉ thực hiện khi `git status` không còn `Unmerged paths`:
-
-``` bash
 git commit -m "Stop tracking database and Python cache"
 ```
 
-Nếu Git trả về `nothing to commit`, không cần tạo commit mới.
+Các lệnh `git rm --cached` chỉ bỏ file khỏi Git index, không chủ đích xóa file trên máy.
 
-## 7. Kiểm tra lịch sử merge
+---
 
-``` bash
-git log --oneline --graph --decorate -15
-git branch
-git status
-```
+# 7. Kiểm tra Database sau khi Merge
 
-Xác nhận:
+Chạy Python REPL:
 
--   Nhánh hiện tại là `main`.
--   Các commit từ `develop` đã được merge vào `main`.
--   Không còn conflict.
--   Các thay đổi cần commit đã được commit.
-
-Nếu chưa chắc merge đã hoàn tất, có thể kiểm tra quan hệ giữa hai nhánh:
-
-``` bash
-git log --oneline main..develop
-```
-
-Nếu lệnh trên còn liệt kê commit, các commit đó chưa có trong lịch sử
-`main` (hoặc hai nhánh có lịch sử cần xem xét thêm). Không tự động merge
-lại khi chưa xem kết quả.
-
-## 8. Push `main` lên GitHub
-
-Khi đã xác nhận merge hoàn tất và working tree sạch:
-
-``` bash
-git push origin main
-```
-
-Nếu push bị từ chối vì remote có commit mới, không dùng `--force`. Hãy
-xem thông báo lỗi và cập nhật remote một cách an toàn trước.
-
-## 9. Kiểm tra database sau khi hoàn tất
-
-Chạy:
-
-``` bash
+```bash
 python
 ```
 
-Trong Python REPL:
+Kiểm tra dữ liệu:
 
-``` python
+```python
 from flaskblog import app
 from flaskblog.models import User, Post
 
@@ -193,89 +334,124 @@ with app.app_context():
     print("Posts:", Post.query.count())
 ```
 
-Nếu đang dùng đúng database cũ, kết quả dự kiến là:
+Kết quả mong đợi nếu đang sử dụng đúng database cũ:
 
-``` text
+```text
 Users: 2
 Posts: 7
 ```
 
-Thoát REPL:
+Thoát Python:
 
-``` python
+```python
 exit()
 ```
 
-Nếu kết quả khác, dừng lại và kiểm tra cấu hình
-`SQLALCHEMY_DATABASE_URI` cùng đường dẫn database đang được ứng dụng sử
-dụng. Không chạy `db.create_all()` để cố khôi phục dữ liệu; lệnh đó chỉ
-tạo bảng, không phục hồi các bản ghi đã mất.
+Nếu kết quả khác, kiểm tra `SQLALCHEMY_DATABASE_URI` và đường dẫn database đang sử dụng.
 
-## 10. Dọn stash -- chỉ làm sau khi xác nhận mọi thứ
+Không chạy `db.create_all()` với mục đích khôi phục dữ liệu đã mất. Lệnh này không phục hồi các bản ghi đã xóa.
 
-Xem danh sách stash:
+---
 
-``` bash
+# 8. Quản lý Git Stash
+
+Kiểm tra stash:
+
+```bash
 git stash list
 ```
 
-Không xóa stash chỉ vì đã push thành công. Chỉ xóa một stash cụ thể khi
-đã xác nhận:
+Xem nội dung stash:
 
-1.  Database cần giữ đang tồn tại và đọc được.
-2.  Ứng dụng chạy đúng.
-3.  Các thay đổi trong stash không còn cần thiết.
+```bash
+git stash show -p "stash@{0}"
+```
 
-Nếu quyết định xóa một stash, dùng đúng chỉ số đã kiểm tra, ví dụ:
+Áp dụng stash nhưng giữ lại bản stash:
 
-``` bash
+```bash
+git stash apply "stash@{0}"
+```
+
+Chỉ xóa stash khi đã xác nhận không còn cần dữ liệu bên trong:
+
+```bash
 git stash drop "stash@{0}"
 ```
 
-Không dùng `git stash clear` nếu chưa chắc chắn muốn xóa toàn bộ stash.
+**Lưu ý:**
 
-------------------------------------------------------------------------
+- `git stash`: Cất thay đổi tạm thời.
+- `git stash apply`: Áp dụng stash nhưng giữ lại stash.
+- `git stash pop`: Áp dụng stash và xóa stash nếu thành công.
+- `git stash drop`: Xóa một stash.
+- `git stash clear`: Xóa toàn bộ stash.
 
-## Quy trình làm việc Git cho các lần sau
+Không chạy `git stash pop` lặp lại khi stash trước đó đang có conflict.
 
-### Làm tính năng trên `develop`
+---
 
-``` bash
+# 9. Quy trình Git chuẩn cho Flask Blog
+
+## 9.1. Phát triển tính năng trên develop
+
+```bash
 git switch develop
 git pull origin develop
-# chỉnh sửa code
+
+# Chỉnh sửa code
+
 git add .
-git commit -m "Describe your changes"
+git commit -m "Add new feature"
 git push origin develop
 ```
 
-### Merge `develop` vào `main`
+## 9.2. Đưa code develop lên main
 
-``` bash
+```bash
 git switch main
 git pull origin main
 git merge develop
-# giải quyết conflict nếu có
-git status
 git push origin main
 ```
 
-Chỉ push khi merge đã hoàn tất và không còn conflict.
+## 9.3. Đồng bộ main trở lại develop
 
-## Ghi nhớ
+```bash
+git switch develop
+git fetch origin
+git merge origin/main
+git push origin develop
+```
 
--   `git commit`: lưu một phiên bản vào lịch sử Git ở máy local.
--   `git push`: đẩy commit lên remote GitHub.
--   `git merge develop`: đưa lịch sử/thay đổi của `develop` vào nhánh
-    hiện tại.
--   `git stash`: cất tạm thay đổi local.
--   `git stash pop`: áp dụng stash và xóa stash nếu áp dụng thành công
-    hoàn toàn; nếu conflict, stash thường vẫn được giữ.
--   `.gitignore`: bỏ qua file chưa được Git theo dõi; không tự động
-    ngừng theo dõi file đã được commit trước đó.
--   `git rm --cached`: bỏ file khỏi Git index nhưng giữ file trong
-    working directory.
+---
 
-**Nguyên tắc an toàn:** luôn sao lưu `instance/site.db` trước khi thao
-tác Git; không dùng `git reset --hard`, `git clean -fd`, hoặc force push
-khi chưa hiểu rõ tác động.
+# 10. Các lệnh Git cần ghi nhớ
+
+| Lệnh                        | Chức năng                      |
+| --------------------------- | ------------------------------ |
+| `git status`                | Kiểm tra trạng thái repository |
+| `git branch`                | Xem danh sách nhánh            |
+| `git switch`                | Chuyển nhánh                   |
+| `git fetch`                 | Lấy thông tin từ remote        |
+| `git pull`                  | Fetch và tích hợp thay đổi     |
+| `git merge`                 | Hợp nhất nhánh                 |
+| `git add`                   | Đưa thay đổi vào staging       |
+| `git commit`                | Lưu commit local               |
+| `git push`                  | Đẩy commit lên remote          |
+| `git stash`                 | Cất thay đổi tạm thời          |
+| `git log --oneline --graph` | Xem lịch sử commit             |
+
+---
+
+# 11. Nguyên tắc an toàn
+
+1. Luôn sao lưu `instance/site.db` trước khi thao tác có nguy cơ ảnh hưởng đến database.
+2. Không merge khi repository còn conflict chưa giải quyết.
+3. Không sử dụng `git reset --hard` nếu chưa hiểu rõ tác động.
+4. Không sử dụng `git push --force` để xử lý lỗi push thông thường.
+5. Không commit database, Python cache, virtual environment hoặc thông tin bí mật.
+6. Kiểm tra `git status` trước và sau mỗi lần merge.
+7. Giữ lại stash cho đến khi xác nhận các thay đổi đã được bảo toàn.
+
+**Kết luận:** `develop` dùng để phát triển và kiểm thử; `main` dùng để lưu phiên bản ổn định. Sau khi merge `develop` vào `main`, nên đồng bộ ngược `main` về `develop` để hai nhánh không bị lệch lịch sử.
